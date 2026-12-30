@@ -3,7 +3,7 @@
    Bump VERSION whenever a cached file changes; the page shows an "update ready" toast and
    asks us to SKIP_WAITING, then reloads on controllerchange. */
 'use strict';
-const VERSION = 'ga2070-v1';
+const VERSION = 'ga2070-v2';
 const SHELL = [
   './',
   './index.html',
