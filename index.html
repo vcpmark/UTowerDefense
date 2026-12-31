@@ -93,12 +93,15 @@
       </div>
     </div>
 
+    <div class="legacy" style="margin-bottom:-6px"><a href="#" id="allGames">All games</a></div>
     <div class="legacy">
       Classic modes: <a href="./motato.html">Motato MVP</a> · <a href="./go.html">Motato Towers (legacy)</a> · <a href="./towers.html">WebGL2 towers</a><br>
       Zero dependencies — one HTML file, works from GitHub Pages or any static host.
     </div>
   </div>
+  <script src="./arcade.js"></script>
   <script>
+    if(window.Arcade){Arcade.init({id:'hog',classic:true});document.getElementById('allGames').addEventListener('click',function(e){e.preventDefault();Arcade.games()})}
     (function(){
       var ua=navigator.userAgent||'';
       var iOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);

@@ -38,6 +38,8 @@ export class Game {
   }
 
   init() {
+    if (this.initStarted) return; // the engine calls init() on every system it is given, this one included
+    this.initStarted = true;
     // Add systems to engine
     this.physicsSystem = new PhysicsSystem(this.entityManager);
     this.renderSystem = new RenderSystem(this.renderer, this.entityManager);

@@ -3,11 +3,12 @@
    Bump VERSION whenever a cached file changes; the page shows an "update ready" toast and
    asks us to SKIP_WAITING, then reloads on controllerchange. */
 'use strict';
-const VERSION = 'ga2070-v2';
+const VERSION = 'ga2070-v3';
 const SHELL = [
   './',
   './index.html',
   './arena.html',
+  './arcade.js',
   './manifest.webmanifest',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
@@ -26,7 +27,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)));
+    await Promise.all(keys.filter(k => k.startsWith('ga2070-') && k !== VERSION).map(k => caches.delete(k)));
     if (self.registration.navigationPreload) {
       try { await self.registration.navigationPreload.enable(); } catch (e) {}
     }

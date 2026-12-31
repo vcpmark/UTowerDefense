@@ -385,6 +385,7 @@
         </div>
         <button class="bigbtn" id="contBtn" hidden>CONTINUE</button>
         <button class="bigbtn" id="playBtn">ENTER THE YARD</button>
+        <div class="diff-row" style="margin:10px 0 0"><button class="diff" data-arcade="games">🎮 ALL GAMES</button><button class="diff" data-arcade="math">➗ MATH BONUS</button></div>
         <div class="best-line" id="menuBest"></div>
         <div class="howto kbd-only">
           <b>Move</b> with <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> — your groundhog auto-fires at the nearest pest.<br>
@@ -452,6 +453,7 @@
         </div>
         <button class="bigbtn" id="againBtn">PLAY AGAIN</button>
         <div class="diff-row" style="margin:10px 0 0"><button class="diff" id="shareBtn">📤 SHARE RUN</button><button class="diff" id="menuBtn">BURROW &amp; MENU</button></div>
+        <div class="diff-row" style="margin:10px 0 0"><button class="diff" data-arcade="games">🎮 ALL GAMES</button><button class="diff" data-arcade="math">➗ MATH BONUS</button></div>
         <div class="best-line" id="goBest"></div>
       </div>
     </div>
@@ -488,6 +490,7 @@
           <span class="key">P</span> resume · <span class="key">M</span> sound · <span class="key">F</span> speed · <span class="key">Esc</span> cancel build · <span class="key">Space</span> rage · <span class="key">Shift</span> dig
         </div>
         <button class="bigbtn" id="resumeBtn" style="padding:12px 34px">RESUME</button>
+        <div class="diff-row" style="margin:10px 0 0"><button class="diff" data-arcade="games">🎮 ALL GAMES</button><button class="diff" data-arcade="math">➗ MATH BONUS</button></div>
         <div style="margin-top:10px"><button class="diff" id="quitBtn">QUIT TO BURROW</button></div>
       </div>
     </div>
@@ -505,6 +508,7 @@
   </footer>
 </div>
 
+<script src="./arcade.js"></script>
 <script>
 'use strict';
 /* ============================================================
@@ -2141,6 +2145,7 @@ function waveCleared(){
   state.interTimer=1.8;
   updateDockState();
   saveRun();
+  if(window.Arcade)setTimeout(Arcade.check,350); // a cleared wave is a good moment for a screen break
 }
 
 /* ---------- auto-spend ---------- */
@@ -3634,7 +3639,19 @@ function startGame(difficulty,run){
     addToast(seasonBanner(),SEASON_INFO[SEASON].sub);
     celebrate(3);
   }else addToast('WELCOME TO THE YARD','Place defenses, then start the wave');
+  if(window.Arcade&&Arcade.claim())mathBonus();
 }
+
+/* ---------- game shelf, math bonus, screen breaks (arcade.js) ---------- */
+function mathBonus(){state.money+=120;addToast('BONUS EARNED','+$120 for new defenses');Audio2.sfx.coin();saveRun();kick()}
+document.querySelectorAll('[data-arcade]').forEach(b=>b.addEventListener('click',()=>{if(window.Arcade)Arcade[b.dataset.arcade]()}));
+if(window.Arcade)Arcade.init({
+  id:'hog',bonus:'$120 for new defenses',muted:()=>!Audio2.isOn(),
+  safe:()=>!state||!UI.menu.hidden||state.mode==='paused'||state.mode==='gameover'||(state.mode==='playing'&&!state.waveActive),
+  pause(){if(!state||!UI.menu.hidden||state.mode!=='playing')return false;state.mode='paused';return true},
+  resume(){if(state.mode==='paused'){state.mode='playing';UI.pausedOv.hidden=true}},
+  reward(){if(!state||!UI.menu.hidden||state.mode==='gameover')return false;mathBonus()}
+});
 
 /* ---------- loop ----------
    Runs only while something on screen can move. Paused, menus, perk cards: one last frame, then full stop. */
