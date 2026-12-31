@@ -53,7 +53,7 @@
     #installBtn{margin-left:auto;background:var(--panel2);border:1px solid var(--line2);color:var(--ink);border-radius:10px;padding:8px 12px;font-weight:800;font-size:11px;letter-spacing:.08em;display:none}
     .legacy{text-align:center;color:var(--dim);font-size:12px;margin-top:18px;line-height:1.8}
     .legacy a{color:var(--blue);text-decoration:none;border-bottom:1px dotted var(--line2)}
-    @media (prefers-reduced-motion:no-preference){.mascot{animation:bob 3.4s ease-in-out infinite}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}}
+    @media (prefers-reduced-motion:no-preference){.mascot{animation:bob 3.4s ease-in-out 3}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}}
   </style>
 </head>
 <body>
@@ -93,12 +93,15 @@
       </div>
     </div>
 
+    <div class="legacy" style="margin-bottom:-6px"><a href="#" id="allGames">All games</a></div>
     <div class="legacy">
       Classic modes: <a href="./motato.html">Motato MVP</a> · <a href="./go.html">Motato Towers (legacy)</a> · <a href="./towers.html">WebGL2 towers</a><br>
       Zero dependencies — one HTML file, works from GitHub Pages or any static host.
     </div>
   </div>
+  <script src="./arcade.js"></script>
   <script>
+    if(window.Arcade){Arcade.init({id:'hog',classic:true});document.getElementById('allGames').addEventListener('click',function(e){e.preventDefault();Arcade.games()})}
     (function(){
       var ua=navigator.userAgent||'';
       var iOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);

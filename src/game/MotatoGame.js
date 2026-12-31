@@ -64,6 +64,8 @@ export class MotatoGame {
   }
 
   async init() {
+    if (this.initStarted) return; // the engine calls init() on every system it is given, this one included
+    this.initStarted = true;
     try {
       // Load textures
       this.diagnostic('Loading game assets...');

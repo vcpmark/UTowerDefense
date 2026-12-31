@@ -4,7 +4,7 @@
   "short_name": "Groundhog 2070",
   "description": "Neural-linked backyard tower defense × survival. Installable, offline, haptic, gyro, gamepad and camera-ready.",
   "start_url": "./arena.html?source=pwa",
-  "scope": "./",
+  "scope": "/",
   "display": "standalone",
   "display_override": ["fullscreen", "standalone", "minimal-ui"],
   "orientation": "any",
