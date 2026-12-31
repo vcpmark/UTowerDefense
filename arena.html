@@ -385,7 +385,7 @@
         </div>
         <button class="bigbtn" id="contBtn" hidden>CONTINUE</button>
         <button class="bigbtn" id="playBtn">ENTER THE YARD</button>
-        <div class="diff-row" style="margin:10px 0 0"><button class="diff" data-arcade="games">🎮 ALL GAMES</button><button class="diff" data-arcade="math">➗ MATH BONUS</button></div>
+        <div class="diff-row" style="margin:10px 0 0"><button class="diff" data-arcade="games">🎮 ALL GAMES</button><button class="diff" data-arcade="learn">⬆️ UPGRADES</button></div>
         <div class="best-line" id="menuBest"></div>
         <div class="howto kbd-only">
           <b>Move</b> with <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> — your groundhog auto-fires at the nearest pest.<br>
@@ -453,7 +453,7 @@
         </div>
         <button class="bigbtn" id="againBtn">PLAY AGAIN</button>
         <div class="diff-row" style="margin:10px 0 0"><button class="diff" id="shareBtn">📤 SHARE RUN</button><button class="diff" id="menuBtn">BURROW &amp; MENU</button></div>
-        <div class="diff-row" style="margin:10px 0 0"><button class="diff" data-arcade="games">🎮 ALL GAMES</button><button class="diff" data-arcade="math">➗ MATH BONUS</button></div>
+        <div class="diff-row" style="margin:10px 0 0"><button class="diff" data-arcade="games">🎮 ALL GAMES</button><button class="diff" data-arcade="learn">⬆️ UPGRADES</button></div>
         <div class="best-line" id="goBest"></div>
       </div>
     </div>
@@ -490,7 +490,7 @@
           <span class="key">P</span> resume · <span class="key">M</span> sound · <span class="key">F</span> speed · <span class="key">Esc</span> cancel build · <span class="key">Space</span> rage · <span class="key">Shift</span> dig
         </div>
         <button class="bigbtn" id="resumeBtn" style="padding:12px 34px">RESUME</button>
-        <div class="diff-row" style="margin:10px 0 0"><button class="diff" data-arcade="games">🎮 ALL GAMES</button><button class="diff" data-arcade="math">➗ MATH BONUS</button></div>
+        <div class="diff-row" style="margin:10px 0 0"><button class="diff" data-arcade="games">🎮 ALL GAMES</button><button class="diff" data-arcade="learn">⬆️ UPGRADES</button></div>
         <div style="margin-top:10px"><button class="diff" id="quitBtn">QUIT TO BURROW</button></div>
       </div>
     </div>
@@ -1639,7 +1639,7 @@ function updateEnemy(e,dt){
 }
 function hurtPlayer(dmg){
   const p=state.player;
-  if(p.iframe>0||p.dig>0)return;
+  if(state.mode!=='playing'||p.iframe>0||p.dig>0)return;
   p.hp-=dmg;p.iframe=0.5;p.lastHurt=state.time;
   state.waveDamage+=dmg;
   state.combo=Math.floor(state.combo/2);
@@ -1657,7 +1657,17 @@ function hurtPlayer(dmg){
   }
   shake(5);Audio2.sfx.hurt();Haptics.heavy();
   spawnParticles(p.x,p.y,'#ff5d73',10,150);
-  if(p.hp<=0){p.hp=0;gameOver()}
+  if(p.hp<=0){
+    p.hp=0;
+    if(state.revived||!window.Arcade)return gameOver();
+    state.revived=true; // one second chance a run
+    Arcade.rescue({title:'Save the burrow?',line:'Answer 3 questions and your groundhog gets back up with a clear yard around it.',no:'End the run'},ok=>{
+      if(!ok)return gameOver();
+      p.hp=Math.round(p.maxHp*.6);p.iframe=3;state.eBullets=[];
+      for(const e of state.enemies)if(e.alive&&!e.boss&&dist(e.x,e.y,p.x,p.y)<180)damageEnemy(e,1e6,null);
+      addPulse(p.x,p.y,180,'#ffc94d',0.7);addToast('BACK IN THE FIGHT','Your groundhog is up again');
+    });
+  }
 }
 
 /* ---------- towers ---------- */
@@ -2145,7 +2155,7 @@ function waveCleared(){
   state.interTimer=1.8;
   updateDockState();
   saveRun();
-  if(window.Arcade)setTimeout(Arcade.check,350); // a cleared wave is a good moment for a screen break
+  if(window.Arcade){if(state.wave%2===0)state.learnDue=true;setTimeout(()=>{Arcade.check();learnStop()},350)} // a cleared wave is a good moment for a screen break
 }
 
 /* ---------- auto-spend ---------- */
@@ -2183,7 +2193,7 @@ function autoSpendTick(){
 }
 
 /* ---------- run save: pick up where you left off, even if iOS closes the app ---------- */
-const RUN_KEYS=['difficulty','time','money','wave','autoStart','autoSpend','speed','kills','cashEarned','towersBuilt','bossKills','cls','weapon','victory','endless','towers','pets','orbs','hype','hypeReady','meta','perkCounts','player'];
+const RUN_KEYS=['difficulty','time','money','wave','autoStart','autoSpend','speed','kills','cashEarned','towersBuilt','bossKills','cls','weapon','victory','endless','towers','pets','orbs','hype','hypeReady','meta','perkCounts','player','revived','learnDue'];
 function saveRun(){
   if(!state||state.waveActive||state.mode==='gameover'||state.player.hp<=0)return;
   if(state.wave===0&&!state.towers.length)return;
@@ -3599,9 +3609,15 @@ UI.diffRow.addEventListener('click',e=>{
 UI.playBtn.addEventListener('click',()=>{
   Audio2.ensure();
   if(store.get('tilt',false)&&!Motion.on)Motion.enable().then(ok=>{SETTINGS.tilt=ok;refreshSys()});
-  startGame(chosenDiff);
+  warmUp();
 });
-UI.againBtn.addEventListener('click',()=>{Audio2.ensure();UI.gameover.hidden=true;startGame(chosenDiff)});
+UI.againBtn.addEventListener('click',()=>{Audio2.ensure();warmUp()});
+
+/* one question before each new run, for starting cash */
+function warmUp(){
+  const go=won=>{UI.gameover.hidden=true;startGame(chosenDiff);if(won){state.money+=won*20;addToast('SMART START','+$'+won*20);kick()}};
+  if(window.Arcade)Arcade.moment('Warm up for the yard',go);else go(0);
+}
 
 /* ---------- game lifecycle ---------- */
 function startGame(difficulty,run){
@@ -3639,10 +3655,23 @@ function startGame(difficulty,run){
     addToast(seasonBanner(),SEASON_INFO[SEASON].sub);
     celebrate(3);
   }else addToast('WELCOME TO THE YARD','Place defenses, then start the wave');
+  if(!run&&window.Arcade){
+    const n=id=>Arcade.level(id),p=state.player;
+    state.money+=20*n('stash');p.damage*=1+.05*n('claws');p.maxHp+=10*n('coat');p.hp=p.maxHp;
+  }
   if(window.Arcade&&Arcade.claim())mathBonus();
 }
 
 /* ---------- game shelf, math bonus, screen breaks (arcade.js) ---------- */
+let learnT=0;
+/* every second cleared wave: one question for cash. Waits out perk cards and screen breaks. */
+function learnStop(){
+  clearTimeout(learnT);
+  if(!window.Arcade||!state||!state.learnDue||state.waveActive||state.mode==='gameover')return;
+  if(Arcade.open||state.mode!=='playing'||!UI.menu.hidden){learnT=setTimeout(learnStop,400);return}
+  state.learnDue=false;
+  Arcade.moment('Wave cleared! Earn some cash',won=>{if(!won)return;const c=won*30;state.money+=c;addToast('SMART WORK','+$'+c);Audio2.sfx.coin();saveRun()});
+}
 function mathBonus(){state.money+=120;addToast('BONUS EARNED','+$120 for new defenses');Audio2.sfx.coin();saveRun();kick()}
 document.querySelectorAll('[data-arcade]').forEach(b=>b.addEventListener('click',()=>{if(window.Arcade)Arcade[b.dataset.arcade]()}));
 if(window.Arcade)Arcade.init({
@@ -3650,7 +3679,11 @@ if(window.Arcade)Arcade.init({
   safe:()=>!state||!UI.menu.hidden||state.mode==='paused'||state.mode==='gameover'||(state.mode==='playing'&&!state.waveActive),
   pause(){if(!state||!UI.menu.hidden||state.mode!=='playing')return false;state.mode='paused';return true},
   resume(){if(state.mode==='paused'){state.mode='playing';UI.pausedOv.hidden=true}},
-  reward(){if(!state||!UI.menu.hidden||state.mode==='gameover')return false;mathBonus()}
+  reward(){if(!state||!UI.menu.hidden||state.mode==='gameover')return false;mathBonus()},
+  upgrades:[
+    {id:'stash',name:'Carrot stash',line:'Start each run with $20 more'},
+    {id:'claws',name:'Sharp claws',line:'Your groundhog hits harder each run'},
+    {id:'coat',name:'Thick coat',line:'Start each run with 10 more health'}]
 });
 
 /* ---------- loop ----------
